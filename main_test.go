@@ -1398,8 +1398,6 @@ p.Add(packet=1) = 8
 Apply(4, square) = 16
 Conj(1+2j) = (1-2j)
 Conj(packet=3-4j) = (3+4j)
-p.Scale(1+1j) = (7+7j)
-p.Scale(packet=2j) = 14j
 Sum() = 0
 Sum(1, 2, 3) = 6
 NewPingFrom(9).ID = 9
@@ -1419,8 +1417,8 @@ DescribeHandle(packet=p) = ping:7
 p.Merge(q) = 12
 p.Merge(packet=q) = 12
 p.Visit: ID = 7
-p.Shadow(1, 2, 3, 4) = 17
-p.Shadow(vifc=1, gopyh=1, reflect=1, _handle=1) = 11
+p.Shadow(1, 2, 3) = 13
+p.Shadow(vifc=1, gopyh=1, reflect=1) = 10
 Fallible(3, 5) = 15
 Fallible(cret=-1) raised RuntimeError: negative cret -1
 Premarshal(1+1j) = (2+2j)

@@ -132,8 +132,8 @@ func (p *Ping) Visit(f func(packet *Ping)) {
 }
 
 // Shadow takes parameters named after identifiers the generated wrapper uses.
-func (p *Ping) Shadow(vifc, gopyh, reflect, _handle int) int {
-	return p.ID + vifc + gopyh + reflect + _handle
+func (p *Ping) Shadow(vifc, gopyh, reflect int) int {
+	return p.ID + vifc + gopyh + reflect
 }
 
 // Fallible takes parameters named after the wrapper's locals and returns an

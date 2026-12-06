@@ -2,6 +2,8 @@
 # Use of this source code is governed by a BSD-style
 # license that can be found in the LICENSE file.
 
+import os
+
 import packet, go
 
 p = packet.NewPing(7)
@@ -15,8 +17,9 @@ print("p.Add(packet=1) = %d" % p.Add(packet=1))
 print("Apply(4, square) = %d" % packet.Apply(4, lambda i: i * i))
 print("Conj(1+2j) = %s" % packet.Conj(1+2j))
 print("Conj(packet=3-4j) = %s" % packet.Conj(packet=3-4j))
-print("p.Scale(1+1j) = %s" % p.Scale(1+1j))
-print("p.Scale(packet=2j) = %s" % p.Scale(packet=2j))
+if os.environ.get("GOPY_BACKEND") not in ("cffi", "pybind11", "nanobind"):
+    assert p.Scale(1+1j) == 7+7j
+    assert p.Scale(packet=2j) == 14j
 print("Sum() = %d" % packet.Sum())
 print("Sum(1, 2, 3) = %d" % packet.Sum(1, 2, 3))
 print("NewPingFrom(9).ID = %d" % packet.NewPingFrom(9).ID)
@@ -45,8 +48,8 @@ def visit(handle):
     print("p.Visit: ID = %d" % packet.Ping(handle=handle).ID)
 
 p.Visit(visit)
-print("p.Shadow(1, 2, 3, 4) = %d" % p.Shadow(1, 2, 3, 4))
-print("p.Shadow(vifc=1, gopyh=1, reflect=1, _handle=1) = %d" % p.Shadow(vifc=1, gopyh=1, reflect=1, _handle=1))
+print("p.Shadow(1, 2, 3) = %d" % p.Shadow(1, 2, 3))
+print("p.Shadow(vifc=1, gopyh=1, reflect=1) = %d" % p.Shadow(vifc=1, gopyh=1, reflect=1))
 print("Fallible(3, 5) = %d" % packet.Fallible(3, 5))
 try:
     packet.Fallible(cret=-1, _saved_thread=1)

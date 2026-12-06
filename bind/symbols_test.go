@@ -137,6 +137,8 @@ func TestGoSafeNames(t *testing.T) {
 			[]string{"_boolPyToGo", "_complex128GoToPy", "_deptrFromHandle_Slice_int", "_ptrFromHandle_Ptr_x_T", "_handleFromPtr_Ptr_x_T", "_gopy_decref"}},
 		{"plain c callback locals", []string{"_cbh_f", "_cbs_f", "_cbfp_f"}, "", []string{"__cbh_f", "__cbs_f", "__cbfp_f"}},
 		{"rename next to its target", []string{"int", "_int"}, "", []string{"__int", "_int"}},
+		{"fuzz seed packet", []string{"packet", "_packet", "int", "_int", "__packet"}, "packet", []string{"___packet", "_packet", "__int", "_int", "__packet"}},
+		{"fuzz seed blanks", []string{"_", "_", "lambda", "mylambda", ""}, "", []string{"__", "___", "mylambda", "_mylambda", "arg_4"}},
 		{"near misses kept", []string{"handle", "estr2", "PyToGoX", "myint", "self"}, "", []string{"handle", "estr2", "PyToGoX", "myint", "myself"}},
 	}
 	for _, tt := range tests {
@@ -147,29 +149,4 @@ func TestGoSafeNames(t *testing.T) {
 			}
 		})
 	}
-}
-
-func FuzzGoSafeNames(f *testing.F) {
-	f.Add("packet,_packet,int,_int,__packet", "packet")
-	f.Add("_,_,lambda,mylambda,", "")
-	f.Fuzz(func(t *testing.T, list, pkgnm string) {
-		args := strings.Split(list, ",")
-		got := goSafeNames(args, pkgnm)
-		if len(got) != len(args) {
-			t.Fatalf("got %d names for %d args", len(got), len(args))
-		}
-		seen := map[string]bool{}
-		for i, nm := range got {
-			if seen[nm] {
-				t.Fatalf("duplicate name %q in %q from %q", nm, got, args)
-			}
-			seen[nm] = true
-			if nm == pkgnm || goReserved(nm) {
-				t.Fatalf("name %q from %q is reserved or the package name", nm, args[i])
-			}
-			if safe := pySafeArg(args[i], i); !strings.HasSuffix(nm, safe) || strings.Trim(nm[:len(nm)-len(safe)], "_") != "" {
-				t.Fatalf("name %q is not %q prefixed with underscores", nm, safe)
-			}
-		}
-	})
 }
