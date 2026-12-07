@@ -150,3 +150,28 @@ func TestGoSafeNames(t *testing.T) {
 		})
 	}
 }
+
+func TestGoSafeComplexNames(t *testing.T) {
+	tests := []struct {
+		name  string
+		args  []string
+		pkgnm string
+		want  []string
+	}{
+		{"no collision", []string{"a", "a_re"}, "packet", []string{"a", "a_re"}},
+		{"real part is package", []string{"zz"}, "zz_re", []string{"_zz"}},
+		{"imaginary part is package", []string{"zz"}, "zz_im", []string{"_zz"}},
+		{"rename taken", []string{"zz", "_zz"}, "zz_im", []string{"__zz", "_zz"}},
+		{"rename collides again", []string{"_zz", "zz"}, "_zz_re", []string{"__zz", "zz"}},
+		{"after reserved rename", []string{"char"}, "_char_re", []string{"__char"}},
+		{"package itself", []string{"zz"}, "zz", []string{"_zz"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := goSafeComplexNames(tt.args, tt.pkgnm)
+			if strings.Join(got, ",") != strings.Join(tt.want, ",") {
+				t.Errorf("goSafeComplexNames(%q, %q) = %q, want %q", tt.args, tt.pkgnm, got, tt.want)
+			}
+		})
+	}
+}

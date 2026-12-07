@@ -15,6 +15,7 @@ print("p.Add(3) = %d" % p.Add(3))
 print("Double(packet=5) = %d" % packet.Double(packet=5))
 print("p.Add(packet=1) = %d" % p.Add(packet=1))
 print("Apply(4, square) = %d" % packet.Apply(4, lambda i: i * i))
+print("Apply(n=2, packet=inc) = %d" % packet.Apply(n=2, packet=lambda i: i + 1))
 print("Conj(1+2j) = %s" % packet.Conj(1+2j))
 print("Conj(packet=3-4j) = %s" % packet.Conj(packet=3-4j))
 if os.environ.get("GOPY_BACKEND") not in ("cffi", "pybind11", "nanobind"):
@@ -59,3 +60,11 @@ print("Premarshal(1+1j) = %s" % packet.Premarshal(1+1j))
 print("Premarshal(_premarshal0=2j) = %s" % packet.Premarshal(_premarshal0=2j))
 print("Count([1, 2]) = %d" % packet.Count(go.Slice_int([1, 2])))
 print("Combine(sub) = %d" % packet.Combine(lambda a, b: a - b))
+print("Invoke(len+n) = %d" % packet.Invoke(lambda s, n: len(s) + n))
+
+def inspect(v, n):
+    print("Inspect: v = %s, n = %d" % (v, n))
+    return n
+
+print("Inspect(inspect) = %d" % packet.Inspect(inspect))
+print("Tally(tens) = %d" % packet.Tally(lambda a, b: 10 * a + b))

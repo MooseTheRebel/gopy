@@ -173,6 +173,28 @@ func goSafeArgs(args []*Var, pkgnm string) []string {
 	return goSafeNames(names, pkgnm)
 }
 
+// goSafeComplexNames returns goSafeNames for args that each cross as the two
+// parameters <name>_re and <name>_im (see plainCShim.complexParts), with any
+// name whose parts include pkgnm prefixed with underscores until neither does.
+func goSafeComplexNames(args []string, pkgnm string) []string {
+	names := goSafeNames(args, pkgnm)
+	used := make(map[string]bool, len(names))
+	for _, nm := range names {
+		used[nm] = true
+	}
+	for i, nm := range names {
+		if nm+"_re" != pkgnm && nm+"_im" != pkgnm {
+			continue
+		}
+		for used[nm] || nm+"_re" == pkgnm || nm+"_im" == pkgnm {
+			nm = "_" + nm
+		}
+		names[i] = nm
+		used[nm] = true
+	}
+	return names
+}
+
 // goSafeTuple returns goSafeNames for the vars of tuple, which have no
 // package to collide with.
 func goSafeTuple(tuple *types.Tuple) []string {

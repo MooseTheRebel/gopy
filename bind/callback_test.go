@@ -10,6 +10,7 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
+	"strings"
 	"testing"
 )
 
@@ -51,7 +52,7 @@ func TestCallbackLit(t *testing.T) {
 		anm  string
 		want string
 	}{
-		{cffiBackend{}, full, 3, "fun", "func(i int, s string) (_r bool) {\n" +
+		{cffiBackend{}, full, 3, "fun", "func(i int, s string) (gopy_r bool) {\n" +
 			"if !_cbs_fun.enter() {\nreturn\n}\ndefer _cbs_fun.leave()\n" +
 			"_cs := C.CString(string(s))\n" +
 			"return bool(C.gopy_cb_3(_cbfp_fun, C.int64_t(i), _cs) != 0)\n}"},
@@ -200,4 +201,91 @@ func loadTestPackage(t *testing.T, src string) *Package {
 		t.Fatal(err)
 	}
 	return p
+}
+
+func TestCallbackLitNoRedeclaration(t *testing.T) {
+	const src = `package cb
+
+func Ok(f func(i int, s string) bool)           {}
+func ShimNames(f func(C string, unsafe int, _cbs_f int, _cbfp_f int, _cbh_f int)) {}
+func StringTemp(f func(s string, _cs int64))     {}
+func RenamedStringTemp(f func(char string, _c_char int64)) {}
+func IfaceTemp(f func(v interface{}, _cv int64)) {}
+func NamedResult(f func(_r int, gopy_r int) int) {}
+`
+	p := loadTestPackage(t, src)
+	g := &pyGen{}
+	outer := []string{"C", "unsafe", "_cbs_f", "_cbfp_f", "_cbh_f"}
+	seen := 0
+	for _, fn := range p.funcs {
+		sym := current.symtype(fn.sig.Params()[0].GoType())
+		cb := g.callbackSig(sym)
+		if cb == nil {
+			t.Errorf("%s: callbackSig = nil", fn.GoName())
+			continue
+		}
+		seen++
+		for _, abi := range []callbackABI{cffiBackend{}, pybind11Backend} {
+			lit := abi.cbLit(cb, 0, "f")
+			e, err := parser.ParseExpr(lit)
+			if err != nil {
+				t.Errorf("%s: %T.cbLit is not a Go expression: %v\n%s", fn.GoName(), abi, err, lit)
+				continue
+			}
+			declared := map[string]bool{}
+			for _, nm := range callbackLitDecls(e.(*ast.FuncLit)) {
+				if declared[nm] {
+					t.Errorf("%s: %T.cbLit declares %s twice:\n%s", fn.GoName(), abi, nm, lit)
+				}
+				declared[nm] = true
+			}
+			for _, nm := range outer {
+				if declared[nm] {
+					t.Errorf("%s: %T.cbLit shadows %s:\n%s", fn.GoName(), abi, nm, lit)
+				}
+			}
+		}
+	}
+	if seen != 6 {
+		t.Errorf("checked %d callbacks, want 6", seen)
+	}
+}
+
+func callbackLitDecls(lit *ast.FuncLit) []string {
+	var names []string
+	fields := lit.Type.Params.List
+	if lit.Type.Results != nil {
+		fields = append(fields, lit.Type.Results.List...)
+	}
+	for _, f := range fields {
+		for _, id := range f.Names {
+			names = append(names, id.Name)
+		}
+	}
+	for _, stmt := range lit.Body.List {
+		if as, ok := stmt.(*ast.AssignStmt); ok && as.Tok == token.DEFINE {
+			for _, lhs := range as.Lhs {
+				names = append(names, lhs.(*ast.Ident).Name)
+			}
+		}
+	}
+	return names
+}
+
+func TestCallbackParamNames(t *testing.T) {
+	p := loadTestPackage(t, "package cb\n\nfunc Apply(cb func(i int) int) int { return cb(1) }\n")
+	sym := current.symtype(p.funcs[0].sig.Params()[0].GoType())
+	g := &pyGen{}
+	for _, s := range []plainCShim{{cb: cffiBackend{}}, {cb: pybind11Backend}} {
+		goArg, pyArg, ok := s.callbackParam(g, "_cb", "cb", sym)
+		if !ok {
+			t.Fatalf("%T: callbackParam not ok", s.cb)
+		}
+		if !strings.HasPrefix(goArg, "_cb ") {
+			t.Errorf("%T: goArg = %q, want the Go name _cb", s.cb, goArg)
+		}
+		if !strings.HasSuffix(pyArg, ", 'cb')") {
+			t.Errorf("%T: pyArg = %q, want the Python name cb", s.cb, pyArg)
+		}
+	}
 }

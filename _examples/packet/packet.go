@@ -161,3 +161,21 @@ func Count(deptrFromHandle_Slice_int []int) int {
 func Combine(f func(_fun_arg, _gstate int) int) int {
 	return f(3, 4)
 }
+
+// Invoke takes a callback whose string parameter is renamed (char is a C
+// keyword) to a name whose C string temporary is another parameter's name.
+func Invoke(f func(char string, _c_char int64) int) int {
+	return f("hello", 7)
+}
+
+// Inspect takes a callback whose empty interface parameter has the name of
+// its C string temporary next to it.
+func Inspect(f func(v interface{}, _cv int64) int) int {
+	return f("hi", 8)
+}
+
+// Tally takes a callback with a result whose parameters are named after the
+// result of the closure that wraps it.
+func Tally(f func(_r, gopy_r int) int) int {
+	return f(2, 5)
+}

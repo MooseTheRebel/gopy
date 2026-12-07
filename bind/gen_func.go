@@ -77,7 +77,7 @@ func (g *pyGen) genFuncSig(sym *symbol, fsym *Func) bool {
 		anm := pySafeArg(arg.Name(), i)
 		goAnm := goNames[i]
 
-		cbGoArg, cbPyArg, isCb := g.shim.callbackParam(g, goAnm, sarg)
+		cbGoArg, cbPyArg, isCb := g.shim.callbackParam(g, goAnm, anm, sarg)
 		switch {
 		case isCb:
 			goArgs = append(goArgs, cbGoArg)
@@ -233,7 +233,11 @@ func (g *pyGen) genFuncComplexPlainC(fsym *Func) bool {
 
 	ret := current.symtype(res[0].GoType())
 	var goArgs, pyArgs, callArgs, wpArgs []string
-	goNames := goSafeArgs(args, fsym.pkg.Name())
+	argNames := make([]string, len(args))
+	for i, arg := range args {
+		argNames[i] = arg.Name()
+	}
+	goNames := goSafeComplexNames(argNames, fsym.pkg.Name())
 	for i, arg := range args {
 		anm := pySafeArg(arg.Name(), i)
 		goAnm := goNames[i]

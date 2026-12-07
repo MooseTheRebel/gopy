@@ -120,11 +120,11 @@ func (plainCShim) complexParts(sym *symbol) (string, bool) {
 	return "", false
 }
 
-func (s plainCShim) callbackParam(g *pyGen, anm string, sym *symbol) (string, string, bool) {
+func (s plainCShim) callbackParam(g *pyGen, goAnm, anm string, sym *symbol) (string, string, bool) {
 	if !sym.isSignature() {
 		return "", "", false
 	}
-	goArg := fmt.Sprintf("%s %s", anm, s.cb.cbGoParam())
+	goArg := fmt.Sprintf("%s %s", goAnm, s.cb.cbGoParam())
 	pyArg := fmt.Sprintf("param('%s', '%s')", g.callbackSig(sym).pyType(), anm)
 	return goArg, pyArg, true
 }

@@ -36,9 +36,9 @@ type shimABI interface {
 	complexParts(sym *symbol) (part string, ok bool)
 
 	// callbackParam returns the declarations of the exported function's
-	// parameter anm, of type sym, in the cgo shim and in build.py, if it is
-	// a callback declared unlike any other parameter (ok true).
-	callbackParam(g *pyGen, anm string, sym *symbol) (goArg, pyArg string, ok bool)
+	// parameter of type sym, named goAnm in the cgo shim and anm in build.py,
+	// if it is a callback declared unlike any other parameter (ok true).
+	callbackParam(g *pyGen, goAnm, anm string, sym *symbol) (goArg, pyArg string, ok bool)
 	// callbackPrologue returns the Go statements that set up the func-typed
 	// argument anm, at the start of the exported function.
 	callbackPrologue(anm string) string
@@ -127,7 +127,7 @@ func (cpythonShim) genComplexFunc(g *pyGen, fsym *Func) bool { return false }
 
 func (cpythonShim) complexParts(sym *symbol) (string, bool) { return "", false }
 
-func (cpythonShim) callbackParam(g *pyGen, anm string, sym *symbol) (string, string, bool) {
+func (cpythonShim) callbackParam(g *pyGen, goAnm, anm string, sym *symbol) (string, string, bool) {
 	return "", "", false
 }
 

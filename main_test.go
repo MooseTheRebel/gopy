@@ -1396,6 +1396,7 @@ p.Add(3) = 10
 Double(packet=5) = 10
 p.Add(packet=1) = 8
 Apply(4, square) = 16
+Apply(n=2, packet=inc) = 3
 Conj(1+2j) = (1-2j)
 Conj(packet=3-4j) = (3+4j)
 Sum() = 0
@@ -1425,6 +1426,10 @@ Premarshal(1+1j) = (2+2j)
 Premarshal(_premarshal0=2j) = 4j
 Count([1, 2]) = 2
 Combine(sub) = -1
+Invoke(len+n) = 12
+Inspect: v = hi, n = 8
+Inspect(inspect) = 8
+Tally(tens) = 25
 `),
 	})
 }

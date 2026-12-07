@@ -48,7 +48,7 @@ func (cffiBackend) cbLit(cb *callbackSig, n int, anm string) string {
 	result := ""
 	if cb.ret != nil {
 		// named, so that a refused call returns its zero value
-		result = " (_r " + cb.ret.gotyp + ")"
+		result = " (gopy_r " + cb.ret.gotyp + ")"
 		if cb.ret.ctype == cbBool {
 			call += " != 0"
 		}
