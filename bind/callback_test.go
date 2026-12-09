@@ -52,8 +52,8 @@ func TestCallbackLit(t *testing.T) {
 		anm  string
 		want string
 	}{
-		{cffiBackend{}, full, 3, "fun", "func(i int, s string) (gopy_r bool) {\n" +
-			"if !_cbs_fun.enter() {\nreturn\n}\ndefer _cbs_fun.leave()\n" +
+		{cffiBackend{}, full, 3, "fun", "func(i int, s string) bool {\n" +
+			"if !_cbs_fun.enter() {\nreturn bool(false)\n}\ndefer _cbs_fun.leave()\n" +
 			"_cs := C.CString(string(s))\n" +
 			"return bool(C.gopy_cb_3(_cbfp_fun, C.int64_t(i), _cs) != 0)\n}"},
 		{cffiBackend{}, empty, 0, "f", "func() {\n" +
@@ -287,5 +287,70 @@ func TestCallbackParamNames(t *testing.T) {
 		if !strings.HasSuffix(pyArg, ", 'cb')") {
 			t.Errorf("%T: pyArg = %q, want the Python name cb", s.cb, pyArg)
 		}
+	}
+}
+
+func TestCallbackLitNoShadowing(t *testing.T) {
+	srcs := []string{`package gopy_r
+
+type N int
+type B bool
+
+func Apply(f func() N) int              { return 0 }
+func BoolResult(f func(s string) B)     {}
+func Ptr(f func(bfp_f string))          {}
+func Handle(f func(bh_f string))        {}
+func IfacePtr(f func(bfp_f interface{})) {}
+`, `package cb
+
+type N int
+
+func Shadow(f func(cb int) N) int                { return 0 }
+func ShadowTemp(f func(s string, _cs int) N) int { return 0 }
+`}
+	seen := 0
+	for _, src := range srcs {
+		p := loadTestPackage(t, src)
+		g := &pyGen{}
+		for _, fn := range p.funcs {
+			cb := g.callbackSig(current.symtype(fn.sig.Params()[0].GoType()))
+			if cb == nil {
+				t.Errorf("%s: callbackSig = nil", fn.GoName())
+				continue
+			}
+			seen++
+			for _, abi := range []callbackABI{cffiBackend{}, pybind11Backend} {
+				lit := abi.cbLit(cb, 0, "f")
+				e, err := parser.ParseExpr(lit)
+				if err != nil {
+					t.Errorf("%s: %T.cbLit is not a Go expression: %v\n%s", fn.GoName(), abi, err, lit)
+					continue
+				}
+				fl := e.(*ast.FuncLit)
+				outer := map[string]bool{"_cbs_f": true, "_cbfp_f": true, "_cbh_f": true}
+				scopes := []ast.Node{fl.Body}
+				if fl.Type.Results != nil {
+					scopes = append(scopes, fl.Type.Results)
+				}
+				for _, n := range scopes {
+					ast.Inspect(n, func(n ast.Node) bool {
+						if sel, ok := n.(*ast.SelectorExpr); ok {
+							if id, ok := sel.X.(*ast.Ident); ok {
+								outer[id.Name] = true
+							}
+						}
+						return true
+					})
+				}
+				for _, nm := range callbackLitDecls(fl) {
+					if outer[nm] {
+						t.Errorf("%s: %T.cbLit declares %s, which it refers to from outside:\n%s", fn.GoName(), abi, nm, lit)
+					}
+				}
+			}
+		}
+	}
+	if seen != 7 {
+		t.Errorf("checked %d callbacks, want 7", seen)
 	}
 }

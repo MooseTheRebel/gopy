@@ -15,6 +15,7 @@ _examples/empty | yes
 _examples/funcs | yes
 _examples/gilstring | yes
 _examples/gobytes | yes
+_examples/gopy_r | yes
 _examples/gopygc | yes
 _examples/gostrings | yes
 _examples/hi | yes

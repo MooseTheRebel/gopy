@@ -105,34 +105,43 @@ func (g *pyGen) callbackSig(sym *symbol) *callbackSig {
 		return nil
 	}
 	cb := &callbackSig{}
-	names := goSafeTuple(sig.Params())
-	used := make(map[string]bool, len(names))
-	for _, nm := range names {
-		used[nm] = true
-	}
-	for i := 0; i < sig.Params().Len(); i++ {
-		p, ok := newCallbackParam(sig.Params().At(i), names[i], used)
-		if !ok {
-			return nil
-		}
-		cb.params = append(cb.params, p)
-	}
+	qual := ""
 	if sig.Results().Len() == 1 {
 		r, ok := newCallbackResult(sig.Results().At(0).Type())
 		if !ok {
 			return nil
 		}
 		cb.ret = r
+		if i := strings.LastIndex(r.gotyp, "."); i >= 0 {
+			qual = r.gotyp[:i]
+		}
+	}
+	args := make([]string, sig.Params().Len())
+	for i := range args {
+		args[i] = sig.Params().At(i).Name()
+	}
+	names := goSafeNames(args, qual)
+	used := make(map[string]bool, len(names)+1)
+	used[qual] = true
+	for _, nm := range names {
+		used[nm] = true
+	}
+	for i := range names {
+		p, ok := newCallbackParam(sig.Params().At(i), names[i], used)
+		if !ok {
+			return nil
+		}
+		cb.params = append(cb.params, p)
 	}
 	return cb
 }
 
 // cStringTemp returns the name of the C string made from the parameter nm:
-// _c<nm>, prefixed with underscores until it is not in used, which it is
-// then added to.
+// _c<nm>, prefixed with underscores until it is neither reserved nor in
+// used, which it is then added to.
 func cStringTemp(nm string, used map[string]bool) string {
 	tmp := "_c" + nm
-	for used[tmp] {
+	for used[tmp] || goReserved(tmp) {
 		tmp = "_" + tmp
 	}
 	used[tmp] = true

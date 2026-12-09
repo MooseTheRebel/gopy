@@ -57,6 +57,7 @@ var (
 		"_examples/callbacks":   []string{"py3"},
 		"_examples/cgoldflags":  []string{"py3"},
 		"_examples/packet":      []string{"py3"},
+		"_examples/gopy_r":      []string{"py3"},
 	}
 
 	testEnvironment = os.Environ()
@@ -1380,6 +1381,31 @@ Type OK
 	})
 }
 
+// TestCallbackResult covers callbacks returning the package's own named
+// types, under the plain-C backends only: pybindgen and capi convert such a
+// result to its underlying type, which doesn't compile.
+func TestCallbackResult(t *testing.T) {
+	t.Parallel()
+	switch be, err := bind.BackendFromEnv(); {
+	case err != nil:
+		t.Fatal(err)
+	case be != bind.BackendCFFI && be != bind.BackendPyBind11 && be != bind.BackendNanobind:
+		t.Skipf("named callback results are not supported under %s", be)
+	}
+	path := "_examples/gopy_r"
+	testPkg(t, pkg{
+		path:   path,
+		lang:   features[path],
+		cmd:    "build",
+		extras: nil,
+		want: []byte(`Apply(seven) = 7
+Halve(even) = True
+Halve(odd) = False
+Twice(inc) = 6
+`),
+	})
+}
+
 func TestPacket(t *testing.T) {
 	t.Parallel()
 	path := "_examples/packet"
@@ -1430,6 +1456,7 @@ Invoke(len+n) = 12
 Inspect: v = hi, n = 8
 Inspect(inspect) = 8
 Tally(tens) = 25
+Relay(lens) = 23
 `),
 	})
 }

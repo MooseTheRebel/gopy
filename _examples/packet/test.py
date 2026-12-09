@@ -68,3 +68,4 @@ def inspect(v, n):
 
 print("Inspect(inspect) = %d" % packet.Inspect(inspect))
 print("Tally(tens) = %d" % packet.Tally(lambda a, b: 10 * a + b))
+print("Relay(lens) = %d" % packet.Relay(lambda a, b: 10 * len(a) + len(b)))

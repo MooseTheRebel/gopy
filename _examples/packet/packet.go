@@ -179,3 +179,9 @@ func Inspect(f func(v interface{}, _cv int64) int) int {
 func Tally(f func(_r, gopy_r int) int) int {
 	return f(2, 5)
 }
+
+// Relay takes a callback whose string parameters make C string temporaries
+// named after the callback's function pointer and handle.
+func Relay(f func(bfp_f, bh_f string) int) int {
+	return f("ab", "cde")
+}
